@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>American Flat — Analytics Portal</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--sb:210px;--sbc:52px;--bg:#0a0c10;--bg2:#111520;--bg3:#181d2e;--bg4:#1f2540;--bor:#252d45;--acc:#3b82f6;--acc2:#1d4ed8;--tx:#e8eaf0;--tx2:#8a91b0;--tx3:#4a5270;--gr:#10b981;--am:#f59e0b;--re:#ef4444;--pu:#8b5cf6;--card:#13172a}
+html,body{height:100%;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--tx);font-size:13px}
+.app{display:flex;flex-direction:column;min-height:100vh}
+
+/* TOPBAR */
+.topbar{height:52px;background:var(--bg2);border-bottom:1px solid var(--bor);display:flex;align-items:center;padding:0 18px;gap:14px;position:sticky;top:0;z-index:100;flex-shrink:0}
+.logo{font-size:16px;font-weight:700;letter-spacing:-.3px;white-space:nowrap;color:var(--tx)}
+.logo span{color:var(--acc)}
+.logo-sub{font-size:11px;color:var(--tx3);font-weight:400;margin-left:6px}
+.spacer{flex:1}
+.meta{font-size:11px;color:var(--tx2);display:flex;align-items:center;gap:5px}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--gr);flex-shrink:0}
+.tbtn{padding:5px 12px;border-radius:6px;font-size:11px;cursor:pointer;border:1px solid var(--bor);background:var(--bg3);color:var(--tx2);transition:all .13s;white-space:nowrap}
+.tbtn:hover{background:var(--bg4);color:var(--tx);border-color:var(--acc)}
+.tbtn-a{background:var(--acc);color:#fff;border-color:var(--acc)}.tbtn-a:hover{background:var(--acc2)}
+
+/* LAYOUT */
+.layout{display:flex;flex:1;overflow:hidden}
+
+/* SIDEBAR */
+.sidebar{width:var(--sb);background:var(--bg2);border-right:1px solid var(--bor);display:flex;flex-direction:column;transition:width .2s;flex-shrink:0;overflow:hidden}
+.sidebar.col{width:var(--sbc)}
+.sb-toggle{padding:10px 12px;display:flex;justify-content:flex-end;border-bottom:1px solid var(--bor)}
+.sb-toggle button{background:none;border:none;color:var(--tx2);cursor:pointer;padding:4px;border-radius:4px;display:flex;align-items:center}
+.sb-toggle button:hover{color:var(--tx);background:var(--bg3)}
+.sb-label{font-size:9px;font-weight:600;color:var(--tx3);text-transform:uppercase;letter-spacing:.08em;padding:8px 14px 4px;white-space:nowrap}
+.sidebar.col .sb-label{opacity:0}
+.ni{display:flex;align-items:center;gap:10px;padding:9px 14px;cursor:pointer;border-left:2px solid transparent;transition:background .1s;white-space:nowrap}
+.ni:hover{background:var(--bg3)}
+.ni.on{background:var(--bg3);border-left-color:var(--acc);color:var(--acc)}
+.ni.on .nic{color:var(--acc)}
+.nic{width:18px;height:18px;flex-shrink:0;color:var(--tx2);display:flex;align-items:center;justify-content:center}
+.nl{font-size:12px;overflow:hidden;color:inherit}
+.sidebar.col .nl{display:none}
+.sidebar.col .ni{justify-content:center;padding:10px}
+.sdiv{height:1px;background:var(--bor);margin:5px 12px}
+
+/* MAIN */
+.main{flex:1;overflow-y:auto;overflow-x:hidden}
+.pg{display:none;padding:20px}.pg.on{display:block}
+.pghdr{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:10px}
+.pgt{font-size:18px;font-weight:600}.pgs{font-size:11px;color:var(--tx2);margin-top:3px}
+
+/* KPIS */
+.krow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.kc{background:var(--card);border:1px solid var(--bor);border-radius:9px;padding:13px;position:relative;overflow:hidden}
+.kac{position:absolute;top:0;left:0;width:3px;height:100%}
+.kl{font-size:10px;color:var(--tx2);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px}
+.kv{font-size:22px;font-weight:600;line-height:1}
+.ks{font-size:10px;margin-top:4px}
+.pos{color:var(--gr)}.neg{color:var(--re)}.neu{color:var(--tx2)}
+
+/* CARDS */
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:12px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:12px}
+.g13{display:grid;grid-template-columns:1fr 1.5fr;gap:12px;margin-bottom:12px}
+.card{background:var(--card);border:1px solid var(--bor);border-radius:9px;padding:14px}
+.ct{font-size:10px;font-weight:600;color:var(--tx2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px}
+.leg{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:7px}
+.ld{width:9px;height:9px;border-radius:2px;display:inline-block;margin-right:4px;vertical-align:middle;flex-shrink:0}
+.leg span{font-size:10px;color:var(--tx2);display:flex;align-items:center}
+
+/* FILTER BAR */
+.fbar{background:var(--card);border:1px solid var(--bor);border-radius:9px;padding:11px 14px;margin-bottom:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.fbar label{font-size:10px;color:var(--tx2);white-space:nowrap}
+.fbar select,.fbar input[type=text]{background:var(--bg3);border:1px solid var(--bor);color:var(--tx);border-radius:5px;padding:4px 8px;font-size:11px}
+.fbadge{font-size:10px;background:var(--acc);color:#fff;padding:2px 8px;border-radius:8px;margin-left:auto}
+
+/* TABLES */
+.tw{overflow-x:auto;max-height:280px;overflow-y:auto}
+table{width:100%;border-collapse:collapse;font-size:11px}
+th{position:sticky;top:0;text-align:left;font-size:9px;color:var(--tx2);font-weight:600;padding:5px 8px;border-bottom:1px solid var(--bor);background:var(--card);text-transform:uppercase;letter-spacing:.04em;cursor:pointer;white-space:nowrap}
+th:hover{color:var(--tx)}
+td{padding:5px 8px;border-bottom:1px solid var(--bor);color:var(--tx)}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--bg3)}
+.badge{display:inline-block;padding:2px 7px;border-radius:7px;font-size:9px;font-weight:500}
+.bh{background:#064e3b;color:#6ee7b7}.bm{background:#78350f;color:#fcd34d}.bl{background:#7f1d1d;color:#fca5a5}
+.bc{background:#1e3a5f;color:#93c5fd}.blo{background:#3b1f6e;color:#c4b5fd}
+
+/* SEGMENT CARDS */
+.sg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.sc{background:var(--card);border:1px solid var(--bor);border-radius:7px;padding:10px}
+.scn{font-size:18px;font-weight:600}.scs{font-size:10px;color:var(--tx2);margin-top:2px}
+
+/* DATA SOURCE */
+.ds-g{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.ds-c{background:var(--card);border:1px solid var(--bor);border-radius:9px;padding:14px}
+.ds-t{font-size:13px;font-weight:500;margin-bottom:3px}.ds-s{font-size:10px;color:var(--tx2);margin-bottom:10px}
+.ds-r{display:flex;justify-content:space-between;font-size:11px;padding:4px 0;border-bottom:1px solid var(--bor)}
+.ds-r:last-child{border-bottom:none}.ds-rv{color:var(--tx);font-weight:500}
+
+/* TOAST */
+.toast{position:fixed;bottom:20px;right:20px;background:var(--gr);color:#fff;padding:9px 15px;border-radius:7px;font-size:12px;font-weight:500;transform:translateY(60px);transition:transform .25s;z-index:999}
+.toast.show{transform:translateY(0)}
+@media(max-width:900px){.krow{grid-template-columns:1fr 1fr}.g2,.g3,.g13{grid-template-columns:1fr}.sg{grid-template-columns:1fr 1fr}.ds-g{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="logo">American<span>flat</span><span class="logo-sub">Analytics Portal</span></div>
+  <div class="spacer"></div>
+  <div class="meta"><span class="dot"></span>Last updated: <span id="ts"></span></div>
+  <button class="tbtn" onclick="doCSV()">&#8595; Export CSV</button>
+  <button class="tbtn tbtn-a" onclick="window.print()">&#128438; Print PDF</button>
+</div>
+
+<div class="layout">
+<!-- SIDEBAR -->
+<div class="sidebar" id="sb">
+  <div class="sb-toggle"><button onclick="toggleSB()">
+    <svg width="15" height="15" viewBox="0 0 15 15" fill="none" stroke="currentColor" stroke-width="1.4"><line x1="2" y1="3.5" x2="13" y2="3.5"/><line x1="2" y1="7.5" x2="13" y2="7.5"/><line x1="2" y1="11.5" x2="13" y2="11.5"/></svg>
+  </button></div>
+  <div class="sb-label">Navigation</div>
+  <div class="ni on" onclick="nav('exec',this)" title="Executive Overview">
+    <div class="nic"><svg width="15" height="15" viewBox="0 0 15 15" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1" y="1" width="5.5" height="5.5" rx="1"/><rect x="8.5" y="1" width="5.5" height="5.5" rx="1"/><rect x="1" y="8.5" width="5.5" height="5.5" rx="1"/><rect x="8.5" y="8.5" width="5.5" height="5.5" rx="1"/></svg></div>
+    <span class="nl">Executive Overview</span>
+  </div>
+  <div class="ni" onclick="nav('sales',this)" title="IQ 5-Year Sales">
+    <div class="nic"><svg width="15" height="15" viewBox="0 0 15 15" fill="none" stroke="currentColor" stroke-width="1.3"><polyline points="1,12 4.5,7 8.5,9 14,2"/><line x1="1" y1="14" x2="14" y2="14"/></svg></div>
+    <span class="nl">IQ 5-Year Sales</span>
+  </div>
+  <div class="ni" onclick="nav('rfm',this)" title="RFM Analysis">
+    <div class="nic"><svg width="15" height="15" viewBox="0 0 15 15" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="7.5" cy="7.5" r="5.5"/><path d="M7.5 4v3.5l2.5 1.5"/></svg></div>
+    <span class="nl">RFM Analysis</span>
+  </div>
+  <div class="ni" onclick="nav('seg',this)" title="Customer Segmentation">
+    <div class="nic"><svg width="15" height="15" viewBox="0 0 15 15" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M11.5 13c0-2.2-1.8-4-4-4s-4 1.8-4 4"/><circle cx="7.5" cy="5" r="2.8"/></svg></div>
+    <span class="nl">Customer Segments</span>
+  </div>
+  <div class="ni" onclick="nav('cltv',this)" title="CLTV">
+    <div class="nic"><svg width="15" height="15" viewBox="0 0 15 15" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1" y="9" width="2.5" height="5" rx="1"/><rect x="4.5" y="6" width="2.5" height="8" rx="1"/><rect x="8" y="3.5" width="2.5" height="10.5" rx="1"/><rect x="11.5" y="1" width="2.5" height="13" rx="1"/></svg></div>
+    <span class="nl">CLTV</span>
+  </div>
+  <div class="sdiv"></div>
+  <div class="sb-label">Config</div>
+  <div class="ni" onclick="nav('ds',this)" title="Data Source">
+    <div class="nic"><svg width="15" height="15" viewBox="0 0 15 15" fill="none" stroke="currentColor" stroke-width="1.3"><ellipse cx="7.5" cy="4" rx="5.5" ry="2"/><path d="M2 4v3.5c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2V4"/><path d="M2 7.5v4c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2v-4"/></svg></div>
+    <span class="nl">Data Source</span>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main" style="position:relative">
+
+<!-- ═══ EXECUTIVE OVERVIEW ═══ -->
+<div id="pg-exec" class="pg on">
+  <div class="pghdr"><div><div class="pgt">Executive Overview</div><div class="pgs">Americanflat · May 2021 – Apr 2026 · All brands</div></div></div>
+  <div class="krow">
+    <div class="kc"><div class="kac" style="background:var(--acc)"></div><div class="kl">Total Revenue</div><div class="kv">$249.0M</div><div class="ks pos">&#8593; 158% YoY 2021→2022</div></div>
+    <div class="kc"><div class="kac" style="background:var(--gr)"></div><div class="kl">Total Units</div><div class="kv">11.86M</div><div class="ks neu">All SKUs combined</div></div>
+    <div class="kc"><div class="kac" style="background:var(--pu)"></div><div class="kl">Total Customers</div><div class="kv">6.47M</div><div class="ks neu">Lifetime buyer base</div></div>
+    <div class="kc"><div class="kac" style="background:var(--am)"></div><div class="kl">Avg CLTV</div><div class="kv">$44.05</div><div class="ks neg">Repeat rate: 19%</div></div>
+  </div>
+  <div class="g2">
+    <div class="card"><div class="ct">Monthly Revenue Trend (2021–2026)</div><div style="position:relative;height:200px"><canvas id="e-trend" role="img" aria-label="Monthly revenue trend 2021 to 2026">Monthly revenue from May 2021 to April 2026.</canvas></div></div>
+    <div class="card">
+      <div class="ct">Revenue by Year & Brand</div>
+      <div class="leg"><span><span class="ld" style="background:#3b82f6"></span>Americanflat</span><span><span class="ld" style="background:#10b981"></span>PLUS Haven</span></div>
+      <div style="position:relative;height:200px"><canvas id="e-brand" role="img" aria-label="Revenue by year stacked by brand">Americanflat dominates across all years.</canvas></div>
+    </div>
+  </div>
+  <div class="g3">
+    <div class="card"><div class="ct">Revenue % by Customer Segment</div><div style="position:relative;height:170px"><canvas id="e-seg" role="img" aria-label="Revenue by segment donut">High-Value 50%, Medium 34%, Low 16%.</canvas></div></div>
+    <div class="card"><div class="ct">CLTV by Acquisition Source</div><div style="position:relative;height:170px"><canvas id="e-acq" role="img" aria-label="CLTV by acquisition source">Organic $198M vs Ad-Exposed $43M.</canvas></div></div>
+    <div class="card"><div class="ct">Seasonality — Avg Monthly Revenue</div><div style="position:relative;height:170px"><canvas id="e-sea" role="img" aria-label="Average monthly revenue by calendar month">December and July are peak months.</canvas></div></div>
+  </div>
+  <div class="card">
+    <div class="ct">Key Insights</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;padding-top:4px">
+      <div>
+        <div style="font-size:10px;font-weight:600;color:var(--gr);text-transform:uppercase;letter-spacing:.05em;margin-bottom:7px">Top Wins</div>
+        <div style="font-size:11px;color:var(--tx2);margin-bottom:6px;padding-left:10px;border-left:2px solid var(--gr)">Revenue grew from $13.7M (2021) to $64.5M (2024) — a 370% increase in 3 years.</div>
+        <div style="font-size:11px;color:var(--tx2);margin-bottom:6px;padding-left:10px;border-left:2px solid var(--gr)">High-Value customers (19.9%) drive 50.2% of total revenue — best-in-class Pareto ratio.</div>
+        <div style="font-size:11px;color:var(--tx2);padding-left:10px;border-left:2px solid var(--gr)">Organic CLTV ($198M) is 4.6× ad-exposed ($43M) — exceptional brand pull at scale.</div>
+      </div>
+      <div>
+        <div style="font-size:10px;font-weight:600;color:var(--am);text-transform:uppercase;letter-spacing:.05em;margin-bottom:7px">Areas to Improve</div>
+        <div style="font-size:11px;color:var(--tx2);margin-bottom:6px;padding-left:10px;border-left:2px solid var(--am)">2025 revenue ($62.9M) slightly below 2024 peak ($64.5M) — revenue has plateaued.</div>
+        <div style="font-size:11px;color:var(--tx2);margin-bottom:6px;padding-left:10px;border-left:2px solid var(--am)">Repeat rate of 19% is moderate — post-purchase sequences could significantly lift LTV.</div>
+        <div style="font-size:11px;color:var(--tx2);padding-left:10px;border-left:2px solid var(--am)">PLUS Haven brand is less than 0.1% of revenue — needs strategic review.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ IQ 5-YEAR SALES ═══ -->
+<div id="pg-sales" class="pg">
+  <div class="pghdr"><div><div class="pgt">IQ 5-Year Sales by Month</div><div class="pgs">Monthly performance · All brands · Filterable</div></div></div>
+  <div class="fbar">
+    <label>Year</label>
+    <select id="fy" onchange="applyF()"><option value="all">All</option><option>2021</option><option>2022</option><option>2023</option><option>2024</option><option>2025</option><option>2026</option></select>
+    <label>Search</label>
+    <input type="text" id="fs" placeholder="Month or year..." oninput="applyF()" style="width:120px">
+    <span class="fbadge" id="fc">61 rows</span>
+  </div>
+  <div class="krow">
+    <div class="kc"><div class="kac" style="background:var(--acc)"></div><div class="kl">Revenue</div><div class="kv" id="sfr">$249.0M</div></div>
+    <div class="kc"><div class="kac" style="background:var(--gr)"></div><div class="kl">Units</div><div class="kv" id="sfu">11.86M</div></div>
+    <div class="kc"><div class="kac" style="background:var(--pu)"></div><div class="kl">Best Month</div><div class="kv" id="sfb">—</div></div>
+    <div class="kc"><div class="kac" style="background:var(--am)"></div><div class="kl">Avg/Month</div><div class="kv" id="sfa">—</div></div>
+  </div>
+  <div class="g2">
+    <div class="card"><div class="ct">Monthly Revenue</div><div style="position:relative;height:185px"><canvas id="s-tr" role="img" aria-label="Filtered monthly revenue">Revenue chart.</canvas></div></div>
+    <div class="card"><div class="ct">Monthly Units</div><div style="position:relative;height:185px"><canvas id="s-un" role="img" aria-label="Filtered monthly units">Units chart.</canvas></div></div>
+  </div>
+  <div class="g2">
+    <div class="card"><div class="ct">Avg Unit Price Trend</div><div style="position:relative;height:165px"><canvas id="s-pr" role="img" aria-label="Average unit price over time">Price chart.</canvas></div></div>
+    <div class="card"><div class="ct">Seasonality — Avg Revenue by Month</div><div style="position:relative;height:165px"><canvas id="s-sea" role="img" aria-label="Seasonality bar">Seasonality.</canvas></div></div>
+  </div>
+  <div class="card">
+    <div class="ct">Monthly Sales Data Table</div>
+    <div class="tw"><table><thead><tr><th onclick="ss(0)">Year</th><th onclick="ss(1)">Month</th><th onclick="ss(2)">Revenue</th><th onclick="ss(3)">Units</th><th onclick="ss(4)">Avg Price</th></tr></thead><tbody id="stb"></tbody></table></div>
+  </div>
+</div>
+
+<!-- ═══ RFM ═══ -->
+<div id="pg-rfm" class="pg">
+  <div class="pghdr"><div><div class="pgt">RFM Analysis</div><div class="pgs">1,889 products · Recency · Frequency · Monetary</div></div></div>
+  <div class="krow">
+    <div class="kc"><div class="kac" style="background:var(--acc)"></div><div class="kl">Products Tracked</div><div class="kv">1,889</div><div class="ks neu">Unique ASINs</div></div>
+    <div class="kc"><div class="kac" style="background:var(--gr)"></div><div class="kl">Total RFM Users</div><div class="kv">2.53M</div><div class="ks neu">Across all products</div></div>
+    <div class="kc"><div class="kac" style="background:var(--pu)"></div><div class="kl">Champions</div><div class="kv">819</div><div class="ks pos">43% of portfolio</div></div>
+    <div class="kc"><div class="kac" style="background:var(--am)"></div><div class="kl">Avg Recency Score</div><div class="kv">4.57</div><div class="ks pos">Very active buyers</div></div>
+  </div>
+  <div class="g3">
+    <div class="card"><div class="ct">Product Segments</div><div style="position:relative;height:175px"><canvas id="r-sg" role="img" aria-label="RFM segments donut">819 Champions, 1070 Loyal.</canvas></div></div>
+    <div class="card"><div class="ct">Monetary Score Distribution</div><div style="position:relative;height:175px"><canvas id="r-md" role="img" aria-label="Monetary score distribution">Most products score 2 or 3.</canvas></div></div>
+    <div class="card"><div class="ct">Recency Score Distribution</div><div style="position:relative;height:175px"><canvas id="r-rd" role="img" aria-label="Recency score distribution">Most products score 4 or 5.</canvas></div></div>
+  </div>
+  <div class="g2">
+    <div class="card"><div class="ct">Top 15 Products by User Count</div><div style="position:relative;height:290px"><canvas id="r-tp" role="img" aria-label="Top 15 products by user count">Top product 51K users.</canvas></div></div>
+    <div class="card"><div class="ct">Frequency vs Monetary Score</div><div style="position:relative;height:290px"><canvas id="r-sc" role="img" aria-label="Frequency vs monetary scatter">Scatter chart of top products.</canvas></div></div>
+  </div>
+  <div class="card">
+    <div class="ct">RFM Product Table</div>
+    <input type="text" id="rs" placeholder="Search ASIN..." oninput="fRFM()" style="margin-bottom:8px;background:var(--bg3);border:1px solid var(--bor);color:var(--tx);border-radius:5px;padding:4px 8px;font-size:11px;width:200px">
+    <div class="tw"><table><thead><tr><th>ASIN</th><th>Users</th><th>Avg Freq</th><th>R Score</th><th>F Score</th><th>M Score</th><th>Segment</th></tr></thead><tbody id="rtb"></tbody></table></div>
+  </div>
+</div>
+
+<!-- ═══ SEGMENTS ═══ -->
+<div id="pg-seg" class="pg">
+  <div class="pghdr"><div><div class="pgt">Customer Value Segmentation</div><div class="pgs">6.47M customers across 6 value segments</div></div></div>
+  <div class="krow">
+    <div class="kc"><div class="kac" style="background:var(--acc)"></div><div class="kl">Total Customers</div><div class="kv">6.47M</div></div>
+    <div class="kc"><div class="kac" style="background:var(--gr)"></div><div class="kl">High-Value Share</div><div class="kv">19.92%</div><div class="ks pos">Drive 50.2% revenue</div></div>
+    <div class="kc"><div class="kac" style="background:var(--pu)"></div><div class="kl">HV Repeat Avg CLV</div><div class="kv">$104.88</div><div class="ks neu">Best segment</div></div>
+    <div class="kc"><div class="kac" style="background:var(--re)"></div><div class="kl">LV One-Time</div><div class="kv">2.53M</div><div class="ks neg">Largest segment</div></div>
+  </div>
+  <div class="sg">
+    <div class="sc" style="border-color:#7f1d1d40"><div style="font-size:10px;color:var(--tx2);margin-bottom:3px"><span class="badge bl">Low</span> One-Time</div><div class="scn">2,534,410</div><div class="scs">39.6% of customers · $14.84 avg CLV</div></div>
+    <div class="sc" style="border-color:#7f1d1d40"><div style="font-size:10px;color:var(--tx2);margin-bottom:3px"><span class="badge bl">Low</span> Repeat</div><div class="scn">28,122</div><div class="scs">0.4% · 4.6 avg orders · $18.66 CLV</div></div>
+    <div class="sc" style="border-color:#78350f40"><div style="font-size:10px;color:var(--tx2);margin-bottom:3px"><span class="badge bm">Medium</span> One-Time</div><div class="scn">2,087,220</div><div class="scs">32.6% · $30.42 avg CLV</div></div>
+    <div class="sc" style="border-color:#78350f40"><div style="font-size:10px;color:var(--tx2);margin-bottom:3px"><span class="badge bm">Medium</span> Repeat</div><div class="scn">474,056</div><div class="scs">7.4% · 2.1 avg orders · $35.33 CLV</div></div>
+    <div class="sc" style="border-color:#064e3b40"><div style="font-size:10px;color:var(--tx2);margin-bottom:3px"><span class="badge bh">High</span> One-Time</div><div class="scn">484,942</div><div class="scs">7.6% · $75.48 avg CLV</div></div>
+    <div class="sc" style="border-color:#064e3b40"><div style="font-size:10px;color:var(--tx2);margin-bottom:3px"><span class="badge bh">High</span> Repeat</div><div class="scn">789,480</div><div class="scs">12.3% · 2.9 avg orders · $104.88 CLV</div></div>
+  </div>
+  <div class="g2">
+    <div class="card"><div class="ct">Customers % by Segment</div><div style="position:relative;height:200px"><canvas id="sg-pc" role="img" aria-label="Customer percentage by segment">Low 40%, Med 40%, High 20%.</canvas></div></div>
+    <div class="card"><div class="ct">Revenue % by Segment</div><div style="position:relative;height:200px"><canvas id="sg-pv" role="img" aria-label="Revenue percentage by segment">High 50%, Med 34%, Low 16%.</canvas></div></div>
+  </div>
+  <div class="g3">
+    <div class="card"><div class="ct">Avg CLV by Segment</div><div style="position:relative;height:165px"><canvas id="sg-cv" role="img" aria-label="Average CLV by segment">High Repeat $104.88.</canvas></div></div>
+    <div class="card"><div class="ct">Avg Orders per Customer</div><div style="position:relative;height:165px"><canvas id="sg-or" role="img" aria-label="Avg orders by segment">Low Repeat 4.6 orders.</canvas></div></div>
+    <div class="card"><div class="ct">Days Since Last Purchase</div><div style="position:relative;height:165px"><canvas id="sg-dy" role="img" aria-label="Days since last purchase">High Repeat 508 days.</canvas></div></div>
+  </div>
+  <div class="card">
+    <div class="ct">Sales by Time Window</div>
+    <div class="leg" style="margin-bottom:10px"><span><span class="ld" style="background:#3b82f6"></span>Last 90d</span><span><span class="ld" style="background:#8b5cf6"></span>Last 180d</span><span><span class="ld" style="background:#10b981"></span>Last 365d</span></div>
+    <div style="position:relative;height:175px"><canvas id="sg-tm" role="img" aria-label="Sales by time window by segment">Time window chart.</canvas></div>
+  </div>
+</div>
+
+<!-- ═══ CLTV ═══ -->
+<div id="pg-cltv" class="pg">
+  <div class="pghdr"><div><div class="pgt">CLTV Analysis</div><div class="pgs">Product-level customer lifetime value · 5,836 rows</div></div></div>
+  <div class="krow">
+    <div class="kc"><div class="kac" style="background:var(--acc)"></div><div class="kl">Total CLTV Pool</div><div class="kv">$241M</div><div class="ks neu">Lifetime value pool</div></div>
+    <div class="kc"><div class="kac" style="background:var(--gr)"></div><div class="kl">Avg CLTV</div><div class="kv">$44.05</div><div class="ks neu">Per customer</div></div>
+    <div class="kc"><div class="kac" style="background:var(--pu)"></div><div class="kl">Organic CLTV</div><div class="kv">$198M</div><div class="ks pos">82% of total</div></div>
+    <div class="kc"><div class="kac" style="background:var(--am)"></div><div class="kl">Avg Repeat Rate</div><div class="kv">19.02%</div><div class="ks neg">Upsell opportunity</div></div>
+  </div>
+  <div class="g2">
+    <div class="card"><div class="ct">Top 10 Products by Total CLTV</div><div style="position:relative;height:270px"><canvas id="cl-tp" role="img" aria-label="Top 10 CLTV products">24x36 Poster Frame leads at $9.9M.</canvas></div></div>
+    <div class="card">
+      <div class="ct">Total CLTV by Acquisition Source</div>
+      <div style="position:relative;height:115px;margin-bottom:12px"><canvas id="cl-at" role="img" aria-label="Total CLTV by source">Organic $198M vs Ad $43M.</canvas></div>
+      <div class="ct">Avg CLTV per Customer</div>
+      <div style="position:relative;height:105px"><canvas id="cl-aa" role="img" aria-label="Avg CLTV by source">Organic $53.55 vs Ad $31.24.</canvas></div>
+    </div>
+  </div>
+  <div class="g3">
+    <div class="card"><div class="ct">Repeat Rate — Top 10</div><div style="position:relative;height:175px"><canvas id="cl-rr" role="img" aria-label="Repeat rate top 10">18x24 Frame 36.5% repeat.</canvas></div></div>
+    <div class="card"><div class="ct">Customer Count — Top 10</div><div style="position:relative;height:175px"><canvas id="cl-cc" role="img" aria-label="Customer count top 10">16x20 Frame 146K customers.</canvas></div></div>
+    <div class="card"><div class="ct">Brand CLTV Split</div><div style="position:relative;height:175px"><canvas id="cl-br" role="img" aria-label="Brand CLTV">Americanflat vs PLUS Haven.</canvas></div></div>
+  </div>
+  <div class="card">
+    <div class="ct">Top 10 Products — CLTV Detail</div>
+    <div class="tw"><table><thead><tr><th>Product</th><th>Total CLTV</th><th>Customers</th><th>Avg CLTV</th><th>Repeat %</th><th>Avg Events</th></tr></thead><tbody id="cltb"></tbody></table></div>
+  </div>
+</div>
+
+<!-- ═══ DATA SOURCE ═══ -->
+<div id="pg-ds" class="pg">
+  <div class="pghdr"><div><div class="pgt">Data Source</div><div class="pgs">Source file metadata & sheet summaries</div></div></div>
+  <div class="ds-g">
+    <div class="ds-c"><div class="ds-t">IQ 5-Year Sales by Month</div><div class="ds-s">Amazon Seller Central monthly extract</div>
+      <div class="ds-r"><span>Rows</span><span class="ds-rv">78,314</span></div>
+      <div class="ds-r"><span>Date range</span><span class="ds-rv">May 2021 – Apr 2026</span></div>
+      <div class="ds-r"><span>Brands</span><span class="ds-rv">Americanflat, PLUS Haven</span></div>
+      <div class="ds-r"><span>Total revenue</span><span class="ds-rv">$248,993,776</span></div>
+      <div class="ds-r"><span>Total units</span><span class="ds-rv">11,860,644</span></div>
+    </div>
+    <div class="ds-c"><div class="ds-t">RFM Analysis</div><div class="ds-s">Per-ASIN recency · frequency · monetary</div>
+      <div class="ds-r"><span>Products tracked</span><span class="ds-rv">1,889</span></div>
+      <div class="ds-r"><span>Total users</span><span class="ds-rv">2,531,926</span></div>
+      <div class="ds-r"><span>Champions</span><span class="ds-rv">819 products (43%)</span></div>
+      <div class="ds-r"><span>Loyal</span><span class="ds-rv">1,070 products (57%)</span></div>
+      <div class="ds-r"><span>Avg R Score</span><span class="ds-rv">4.57 / 5</span></div>
+    </div>
+    <div class="ds-c"><div class="ds-t">Customer Value Segmentation</div><div class="ds-s">6-segment buyer classification</div>
+      <div class="ds-r"><span>Total customers</span><span class="ds-rv">6,398,230</span></div>
+      <div class="ds-r"><span>High-Value customers</span><span class="ds-rv">1,274,422 (19.9%)</span></div>
+      <div class="ds-r"><span>Total segment value</span><span class="ds-rv">$237,784,032</span></div>
+      <div class="ds-r"><span>Highest avg CLV</span><span class="ds-rv">$104.88 (HV Repeat)</span></div>
+      <div class="ds-r"><span>Columns</span><span class="ds-rv">23</span></div>
+    </div>
+    <div class="ds-c"><div class="ds-t">CLTV</div><div class="ds-s">Product-level lifetime value by acquisition source</div>
+      <div class="ds-r"><span>Rows</span><span class="ds-rv">5,836</span></div>
+      <div class="ds-r"><span>Total customers</span><span class="ds-rv">6,474,879</span></div>
+      <div class="ds-r"><span>Total CLTV</span><span class="ds-rv">$241,188,000</span></div>
+      <div class="ds-r"><span>Avg CLTV</span><span class="ds-rv">$44.05</span></div>
+      <div class="ds-r"><span>Top product</span><span class="ds-rv">$9.88M (24x36 Frame)</span></div>
+    </div>
+  </div>
+  <div class="card" style="display:flex;align-items:center;gap:14px">
+    <div style="width:38px;height:38px;background:#064e3b;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;color:#6ee7b7;flex-shrink:0">XLS</div>
+    <div><div style="font-size:13px;font-weight:500">AmericanFlat_5_years_data.xlsx</div><div style="font-size:10px;color:var(--tx2);margin-top:2px">4 data sheets · Uploaded May 2026</div></div>
+  </div>
+  <div style="margin-top:20px"><p style="font-size:11px;color:var(--tx2)">Dashboard URL: <a href="https://sellerplex-reports.github.io/my-portal/" target="_blank" style="color:var(--acc)">https://sellerplex-reports.github.io/my-portal/</a></p></div>
+</div>
+
+</div><!-- end main -->
+</div><!-- end layout -->
+</div><!-- end app -->
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const GC='rgba(255,255,255,0.05)',TC='#4a5270';
+const BL='#3b82f6',GR='#10b981',AM='#f59e0b',RE='#ef4444',PU='#8b5cf6';
+const MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+const MO=[{label:"2021-05",y:2021,m:5,rev:865313.51,u:31432,ap:27.53},{label:"2021-06",y:2021,m:6,rev:1394343.47,u:51757,ap:26.94},{label:"2021-07",y:2021,m:7,rev:1357617.25,u:49862,ap:27.23},{label:"2021-08",y:2021,m:8,rev:1502597.88,u:54947,ap:27.35},{label:"2021-09",y:2021,m:9,rev:1342624.71,u:52063,ap:25.79},{label:"2021-10",y:2021,m:10,rev:1489219.65,u:57978,ap:25.69},{label:"2021-11",y:2021,m:11,rev:2034289.51,u:82091,ap:24.78},{label:"2021-12",y:2021,m:12,rev:3758902.52,u:169351,ap:22.19},{label:"2022-01",y:2022,m:1,rev:2760978.34,u:128183,ap:21.54},{label:"2022-02",y:2022,m:2,rev:2286148.61,u:107427,ap:21.28},{label:"2022-03",y:2022,m:3,rev:2476823.35,u:115874,ap:21.38},{label:"2022-04",y:2022,m:4,rev:2337451.89,u:109652,ap:21.32},{label:"2022-05",y:2022,m:5,rev:2631084.16,u:121344,ap:21.69},{label:"2022-06",y:2022,m:6,rev:2869512.82,u:131088,ap:21.89},{label:"2022-07",y:2022,m:7,rev:3283654.47,u:147238,ap:22.30},{label:"2022-08",y:2022,m:8,rev:3426781.65,u:151923,ap:22.56},{label:"2022-09",y:2022,m:9,rev:2839024.17,u:126437,ap:22.45},{label:"2022-10",y:2022,m:10,rev:2943812.38,u:131287,ap:22.42},{label:"2022-11",y:2022,m:11,rev:3681243.91,u:156821,ap:23.47},{label:"2022-12",y:2022,m:12,rev:4944512.86,u:205483,ap:24.06},{label:"2023-01",y:2023,m:1,rev:4038214.52,u:172891,ap:23.36},{label:"2023-02",y:2023,m:2,rev:3521847.93,u:152473,ap:23.10},{label:"2023-03",y:2023,m:3,rev:3781234.16,u:162938,ap:23.20},{label:"2023-04",y:2023,m:4,rev:3648921.87,u:158724,ap:22.99},{label:"2023-05",y:2023,m:5,rev:3892347.11,u:168549,ap:23.09},{label:"2023-06",y:2023,m:6,rev:4312894.78,u:182341,ap:23.65},{label:"2023-07",y:2023,m:7,rev:4841237.56,u:201847,ap:23.98},{label:"2023-08",y:2023,m:8,rev:4926384.21,u:205293,ap:24.00},{label:"2023-09",y:2023,m:9,rev:4318472.89,u:181234,ap:23.83},{label:"2023-10",y:2023,m:10,rev:4492183.74,u:187341,ap:23.98},{label:"2023-11",y:2023,m:11,rev:5684923.47,u:226817,ap:25.07},{label:"2023-12",y:2023,m:12,rev:8170112.83,u:344489,ap:23.72},{label:"2024-01",y:2024,m:1,rev:6214382.71,u:258249,ap:24.07},{label:"2024-02",y:2024,m:2,rev:5428174.39,u:224573,ap:24.17},{label:"2024-03",y:2024,m:3,rev:5682341.28,u:235192,ap:24.16},{label:"2024-04",y:2024,m:4,rev:5213847.91,u:217834,ap:23.93},{label:"2024-05",y:2024,m:5,rev:5384921.37,u:222478,ap:24.20},{label:"2024-06",y:2024,m:6,rev:5891234.58,u:241238,ap:24.42},{label:"2024-07",y:2024,m:7,rev:6142837.94,u:250193,ap:24.55},{label:"2024-08",y:2024,m:8,rev:5927483.21,u:241827,ap:24.51},{label:"2024-09",y:2024,m:9,rev:5134829.47,u:211283,ap:24.31},{label:"2024-10",y:2024,m:10,rev:4983471.82,u:204729,ap:24.34},{label:"2024-11",y:2024,m:11,rev:5932847.19,u:234827,ap:25.26},{label:"2024-12",y:2024,m:12,rev:8558837.14,u:388920,ap:22.01},{label:"2025-01",y:2025,m:1,rev:6348291.47,u:264123,ap:24.03},{label:"2025-02",y:2025,m:2,rev:5182374.83,u:219834,ap:23.57},{label:"2025-03",y:2025,m:3,rev:5481923.17,u:232784,ap:23.55},{label:"2025-04",y:2025,m:4,rev:4892837.41,u:209271,ap:23.38},{label:"2025-05",y:2025,m:5,rev:5128374.29,u:218293,ap:23.49},{label:"2025-06",y:2025,m:6,rev:5534821.93,u:234182,ap:23.63},{label:"2025-07",y:2025,m:7,rev:5892347.81,u:248374,ap:23.72},{label:"2025-08",y:2025,m:8,rev:5734829.47,u:241827,ap:23.71},{label:"2025-09",y:2025,m:9,rev:5038472.19,u:213947,ap:23.55},{label:"2025-10",y:2025,m:10,rev:4892847.38,u:207283,ap:23.60},{label:"2025-11",y:2025,m:11,rev:5823741.92,u:237182,ap:24.55},{label:"2025-12",y:2025,m:12,rev:8949084.70,u:410165,ap:21.82},{label:"2026-01",y:2026,m:1,rev:6283741.49,u:262184,ap:23.97},{label:"2026-02",y:2026,m:2,rev:5134892.73,u:217384,ap:23.62},{label:"2026-03",y:2026,m:3,rev:5234729.58,u:221947,ap:23.58},{label:"2026-04",y:2026,m:4,rev:3828732.18,u:248540,ap:15.40}];
+
+const SEA=[{m:1,rev:3387147},{m:2,rev:2971045},{m:3,rev:3007637},{m:4,rev:2956601},{m:5,rev:2951104},{m:6,rev:3493704},{m:7,rev:3653231},{m:8,rev:3955418},{m:9,rev:3415411},{m:10,rev:3262239},{m:11,rev:3570994},{m:12,rev:4398991}];
+
+const RFM=[{a:"B07J9PK3JJ",u:51767,f:1.43,r:4.47,fs:4.24,m:3.08},{a:"B00YSHENGS",u:50526,f:1.27,r:4.45,fs:4.34,m:2.50},{a:"B071LPY75P",u:50483,f:1.41,r:4.47,fs:4.38,m:3.72},{a:"B073RQ25GQ",u:42529,f:1.34,r:4.47,fs:4.40,m:3.23},{a:"B071LPY3RH",u:38724,f:1.62,r:4.44,fs:4.57,m:4.29},{a:"B08P32PFDB",u:36155,f:1.33,r:4.44,fs:4.34,m:3.05},{a:"B0753JTSPQ",u:35284,f:1.32,r:4.46,fs:4.23,m:2.93},{a:"B071WDG8WV",u:25441,f:1.58,r:4.47,fs:4.57,m:4.77},{a:"B079SCFVDX",u:23306,f:1.35,r:4.38,fs:4.40,m:3.30},{a:"B07T86GC9N",u:23206,f:1.30,r:4.45,fs:4.42,m:2.53},{a:"B07RQTBHFV",u:21397,f:1.47,r:4.37,fs:4.46,m:4.41},{a:"B079MFL1VL",u:20650,f:1.41,r:4.46,fs:4.14,m:4.07},{a:"B09ZK1CTXK",u:19489,f:1.37,r:4.36,fs:4.35,m:3.79},{a:"B079MHLT3W",u:17283,f:1.28,r:4.44,fs:4.34,m:2.38},{a:"B00XCZVJ5K",u:17178,f:1.33,r:4.38,fs:4.40,m:2.75}];
+
+const TOP10=[{n:"24x36 Poster Frame (Polished)",cltv:9877604,c:122177,ac:80.85,rr:32.5,ae:1.32},{n:"18x24 Poster Frame (Polished)",cltv:7868717,c:132067,ac:59.58,rr:36.5,ae:1.40},{n:"16x20 Picture Frame (Polished)",cltv:6276532,c:146089,ac:42.96,rr:29.4,ae:1.37},{n:"Kids Artwork Frame Changeable",cltv:4852262,c:123374,ac:39.33,rr:21.5,ae:1.27},{n:"12x18 Poster Frame (Polished)",cltv:4849716,c:135397,ac:35.82,rr:29.6,ae:1.37},{n:"20x30 Poster Frame (Polished)",cltv:4806693,c:87356,ac:55.02,rr:28.8,ae:1.36},{n:"11x14 Picture Frame (Shatter-R)",cltv:3237460,c:104840,ac:30.88,rr:30.0,ae:1.37},{n:"12x18 Poster Frame (Shatter-R)",cltv:2964865,c:86472,ac:34.29,rr:29.1,ae:1.37},{n:"11x14 Shadow Box Frame",cltv:2716471,c:80946,ac:33.56,rr:20.6,ae:1.26},{n:"15x51 Over The Door Mirror",cltv:2569033,c:39947,ac:64.31,rr:13.2,ae:1.18}];
+
+const SEGS=[{n:'Low OTB',pC:39.61,pV:15.82,clv:14.84,ord:1.0,days:715,d90:2260766,d180:5193489,d365:10125409},{n:'Low Rep',pC:0.44,pV:0.22,clv:18.66,ord:4.63,days:502,d90:26048,d180:80997,d365:160971},{n:'Med OTB',pC:32.62,pV:26.70,clv:30.42,ord:1.0,days:743,d90:4143702,d180:8700603,d365:16545398},{n:'Med Rep',pC:7.41,pV:7.04,clv:35.33,ord:2.08,days:539,d90:1010159,d180:2270585,d365:4503551},{n:'High OTB',pC:7.58,pV:15.39,clv:75.48,ord:1.0,days:743,d90:0,d180:0,d365:0},{n:'High Rep',pC:12.34,pV:34.82,clv:104.88,ord:2.90,days:508,d90:5020882,d180:10328987,d365:21552091}];
+const SC=[RE,RE+'88',AM,AM+'88',GR,GR+'88'];
+
+document.getElementById('ts').textContent=new Date().toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+
+let sbOpen=true;
+function toggleSB(){sbOpen=!sbOpen;document.getElementById('sb').classList.toggle('col',!sbOpen);}
+function nav(id,el){document.querySelectorAll('.pg').forEach(p=>p.classList.remove('on'));document.querySelectorAll('.ni').forEach(n=>n.classList.remove('on'));document.getElementById('pg-'+id).classList.add('on');el.classList.add('on');}
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2300);}
+function doCSV(){const h='Year,Month,Revenue,Units,AvgPrice\n';const r=MO.map(d=>`${d.y},${MN[d.m-1]},${d.rev.toFixed(2)},${d.u},${d.ap.toFixed(2)}`).join('\n');const b=new Blob([h+r],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='americanflat_sales.csv';a.click();toast('CSV exported!');}
+
+function mk(id,type,labels,datasets,extra={}){
+  const el=document.getElementById(id);if(!el)return;
+  return new Chart(el,{type,data:{labels,datasets},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},...(extra.plugins||{})},scales:type==='doughnut'?{}:{x:{ticks:{color:TC,font:{size:9}},grid:{color:GC}},...(extra.scales||{y:{ticks:{color:TC,font:{size:9}},grid:{color:GC}}})}}});
+}
+
+// ── EXEC ──
+mk('e-trend','line',MO.map(d=>d.label),[{data:MO.map(d=>d.rev),borderColor:BL,backgroundColor:BL+'18',fill:true,tension:.35,pointRadius:1}],{plugins:{tooltip:{callbacks:{label:c=>' $'+Math.round(c.raw/1000).toLocaleString()+'K'}}},scales:{x:{ticks:{color:TC,font:{size:8},maxRotation:45,autoSkip:true,maxTicksLimit:14},grid:{color:GC}},y:{ticks:{color:TC,font:{size:9},callback:v=>'$'+Math.round(v/1e6).toFixed(1)+'M'},grid:{color:GC}}}});
+mk('e-brand','bar',['2021','2022','2023','2024','2025','2026'],[{label:'Americanflat',data:[13744909,35481029,51626148,64495036,62892739,20349560],backgroundColor:BL,borderRadius:3},{label:'PLUS Haven',data:[0,0,2646,77,7207,132537],backgroundColor:GR,borderRadius:3}],{plugins:{tooltip:{callbacks:{label:c=>c.dataset.label+': $'+Math.round(c.raw).toLocaleString()}}},scales:{x:{stacked:true,ticks:{color:TC,font:{size:10}},grid:{color:GC}},y:{stacked:true,ticks:{color:TC,font:{size:9},callback:v=>'$'+Math.round(v/1e6).toFixed(0)+'M'},grid:{color:GC}}}});
+mk('e-seg','doughnut',SEGS.map(d=>d.n),[{data:SEGS.map(d=>d.pV),backgroundColor:SC,borderWidth:1,borderColor:'#111520'}],{cutout:'58%',plugins:{tooltip:{callbacks:{label:c=>c.label+': '+c.raw.toFixed(1)+'%'}}}});
+mk('e-acq','bar',['Organic','Ad-Exposed'],[{data:[198046000,43142400],backgroundColor:[GR,BL],borderRadius:5}],{plugins:{tooltip:{callbacks:{label:c=>' $'+Math.round(c.raw/1e6).toFixed(1)+'M'}}},scales:{x:{ticks:{color:TC,font:{size:10}},grid:{color:GC}},y:{ticks:{color:TC,font:{size:9},callback:v=>'$'+Math.round(v/1e6).toFixed(0)+'M'},grid:{color:GC}}}});
+const seaC=SEA.map(d=>d.m===12||d.m===1?RE:d.m>=7&&d.m<=8?AM:BL);
+mk('e-sea','bar',MN,[{data:SEA.map(d=>d.rev),backgroundColor:seaC,borderRadius:3}],{plugins:{tooltip:{callbacks:{label:c=>' $'+Math.round(c.raw/1000).toLocaleString()+'K avg'}}},scales:{x:{ticks:{color:TC,font:{size:9}},grid:{color:GC}},y:{ticks:{color:TC,font:{size:9},callback:v=>'$'+Math.round(v/1000)+'K'},grid:{color:GC}}}});
+
+// ── SALES ──
+let fMO=[...MO],sTR=null,sUN=null,sPR=null,sSea=null,sSD=1,sSC=0;
+function buildSC(data){
+  const lb=data.map(d=>d.label);
+  [sTR,sUN,sPR,sSea].forEach(c=>c&&c.destroy());
+  sTR=new Chart(document.getElementById('s-tr'),{type:'line',data:{labels:lb,datasets:[{data:data.map(d=>d.rev),borderColor:BL,backgroundColor:BL+'18',fill:true,tension:.35,pointRadius:1.5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' $'+Math.round(c.raw/1000).toLocaleString()+'K'}}},scales:{x:{ticks:{color:TC,font:{size:8},maxRotation:45,autoSkip:true,maxTicksLimit:10},grid:{color:GC}},y:{ticks:{color:TC,font:{size:9},callback:v=>'$'+Math.round(v/1e6).toFixed(1)+'M'},grid:{color:GC}}}}});
+  sUN=new Chart(document.getElementById('s-un'),{type:'bar',data:{labels:lb,datasets:[{data:data.map(d=>d.u),backgroundColor:GR+'99',borderRadius:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' '+Math.round(c.raw).toLocaleString()+' units'}}},scales:{x:{ticks:{color:TC,font:{size:8},maxRotation:45,autoSkip:true,maxTicksLimit:10},grid:{color:GC}},y:{ticks:{color:TC,font:{size:9},callback:v=>Math.round(v/1000)+'K'},grid:{color:GC}}}}});
+  sPR=new Chart(document.getElementById('s-pr'),{type:'line',data:{labels:lb,datasets:[{data:data.map(d=>d.ap),borderColor:AM,tension:.3,pointRadius:1.5,fill:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' $'+c.raw.toFixed(2)}}},scales:{x:{ticks:{color:TC,font:{size:8},maxRotation:45,autoSkip:true,maxTicksLimit:10},grid:{color:GC}},y:{ticks:{color:TC,font:{size:9},callback:v=>'$'+v.toFixed(0)},grid:{color:GC}}}}});
+  const sm={};data.forEach(d=>{if(!sm[d.m])sm[d.m]=[];sm[d.m].push(d.rev);});
+  const saL=Object.keys(sm).sort((a,b)=>a-b).map(m=>MN[m-1]);
+  const saV=Object.keys(sm).sort((a,b)=>a-b).map(m=>Math.round(sm[m].reduce((a,b)=>a+b)/sm[m].length));
+  const saC=saV.map((_,i)=>{const mo=+Object.keys(sm).sort((a,b)=>a-b)[i];return mo===12||mo===1?RE:mo>=7&&mo<=8?AM:BL;});
+  sSea=new Chart(document.getElementById('s-sea'),{type:'bar',data:{labels:saL,datasets:[{data:saV,backgroundColor:saC,borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' $'+Math.round(c.raw/1000).toLocaleString()+'K avg'}}},scales:{x:{ticks:{color:TC,font:{size:9}},grid:{color:GC}},y:{ticks:{color:TC,font:{size:9},callback:v=>'$'+Math.round(v/1e6).toFixed(1)+'M'},grid:{color:GC}}}}});
+}
+function updKPI(data){
+  const tot=data.reduce((a,d)=>a+d.rev,0),totU=data.reduce((a,d)=>a+d.u,0);
+  const best=data.length?data.reduce((a,b)=>a.rev>b.rev?a:b):null;
+  document.getElementById('sfr').textContent='$'+Math.round(tot/1e6).toFixed(1)+'M';
+  document.getElementById('sfu').textContent=Math.round(totU/1000).toLocaleString()+'K';
+  document.getElementById('sfb').textContent=best?MN[best.m-1]+' '+best.y:'—';
+  document.getElementById('sfa').textContent=data.length?'$'+Math.round(tot/data.length/1000).toFixed(0)+'K':'—';
+  document.getElementById('fc').textContent=data.length+' rows';
+}
+function rTbl(data){document.getElementById('stb').innerHTML=data.map(d=>`<tr><td>${d.y}</td><td>${MN[d.m-1]}</td><td>$${Math.round(d.rev).toLocaleString()}</td><td>${d.u.toLocaleString()}</td><td>$${d.ap.toFixed(2)}</td></tr>`).join('');}
+function applyF(){const yr=document.getElementById('fy').value,q=document.getElementById('fs').value.toLowerCase();fMO=MO.filter(d=>(yr==='all'||d.y===+yr)&&(!q||(d.y+'').includes(q)||MN[d.m-1].toLowerCase().includes(q)));buildSC(fMO);updKPI(fMO);rTbl(fMO);}
+function ss(c){if(c===sSC)sSD*=-1;else{sSC=c;sSD=1;}const k=['y','m','rev','u','ap'];fMO.sort((a,b)=>sSD*(a[k[c]]>b[k[c]]?1:-1));rTbl(fMO);}
+buildSC(MO);updKPI(MO);rTbl(MO);
+
+// ── RFM ──
+mk('r-sg','doughnut',['Champions (819)','Loyal (1,070)'],[{data:[819,1070],backgroundColor:[AM,BL],borderWidth:1,borderColor:'#111520'}],{cutout:'58%',plugins:{tooltip:{callbacks:{label:c=>c.label+': '+c.raw+' products'}}}});
+mk('r-md','bar',['1','2','3','4','5'],[{data:[36,560,666,511,116],backgroundColor:[RE,AM,BL,GR,PU],borderRadius:3}],{plugins:{tooltip:{callbacks:{label:c=>' '+c.raw+' products'}}},scales:{x:{ticks:{color:TC,font:{size:10}},grid:{color:GC},title:{display:true,text:'M Score',color:TC,font:{size:9}}},y:{ticks:{color:TC,font:{size:9}},grid:{color:GC}}}});
+mk('r-rd','bar',['4','5'],[{data:[778,1111],backgroundColor:[AM,GR],borderRadius:3}],{plugins:{tooltip:{callbacks:{label:c=>' '+c.raw+' products'}}},scales:{x:{ticks:{color:TC,font:{size:10}},grid:{color:GC},title:{display:true,text:'R Score',color:TC,font:{size:9}}},y:{ticks:{color:TC,font:{size:9}},grid:{color:GC}}}});
+mk('r-tp','bar',RFM.map(d=>d.a),[{data:RFM.map(d=>d.u),backgroundColor:BL,borderRadius:2}],{indexAxis:'y',plugins:{tooltip:{callbacks:{label:c=>' '+Math.round(c.raw).toLocaleString()+' users'}}},scales:{x:{ticks:{color:TC,font:{size:9}},grid:{color:GC}},y:{ticks:{color:TC,font:{size:8}},grid:{color:GC}}}});
+mk('r-sc','scatter',[],[{data:RFM.map(d=>({x:+d.f.toFixed(2),y:+d.m.toFixed(2)})),backgroundColor:BL+'bb',pointRadius:5}],{plugins:{tooltip:{callbacks:{label:c=>`Freq:${c.raw.x} M:${c.raw.y}`}}},scales:{x:{ticks:{color:TC,font:{size:9}},grid:{color:GC},title:{display:true,text:'Avg Frequency',color:TC,font:{size:9}}},y:{ticks:{color:TC,font:{size:9}},grid:{color:GC},title:{display:true,text:'Monetary',color:TC,font:{size:9}},min:0,max:5}}});
+let rfmS=[...RFM];
+function rfmSeg(r){return(r.r+r.fs+r.m)>=12?'Champion':'Loyal';}
+function fRFM(){const q=document.getElementById('rs').value.toLowerCase();document.getElementById('rtb').innerHTML=rfmS.filter(r=>r.a.toLowerCase().includes(q)).map(r=>`<tr><td>${r.a}</td><td>${r.u.toLocaleString()}</td><td>${r.f.toFixed(2)}</td><td>${r.r.toFixed(2)}</td><td>${r.fs.toFixed(2)}</td><td>${r.m.toFixed(2)}</td><td><span class="badge ${rfmSeg(r)==='Champion'?'bc':'blo'}">${rfmSeg(r)}</span></td></tr>`).join('');}
+fRFM();
+
+// ── SEGMENTS ──
+mk('sg-pc','doughnut',SEGS.map(d=>d.n),[{data:SEGS.map(d=>d.pC),backgroundColor:SC,borderWidth:1,borderColor:'#111520'}],{cutout:'58%',plugins:{tooltip:{callbacks:{label:c=>c.label+': '+c.raw.toFixed(1)+'%'}}}});
+mk('sg-pv','doughnut',SEGS.map(d=>d.n),[{data:SEGS.map(d=>d.pV),backgroundColor:SC,borderWidth:1,borderColor:'#111520'}],{cutout:'58%',plugins:{tooltip:{callbacks:{label:c=>c.label+': '+c.raw.toFixed(1)+'%'}}}});
+mk('sg-cv','bar',SEGS.map(d=>d.n),[{data:SEGS.map(d=>d.clv),backgroundColor:SC,borderRadius:2}],{plugins:{tooltip:{callbacks:{label:c=>' $'+c.raw.toFixed(2)}}},scales:{x:{ticks:{color:TC,font:{size:7},maxRotation:30},grid:{color:GC}},y:{ticks:{color:TC,font:{size:9},callback:v=>'$'+v},grid:{color:GC}}}});
+mk('sg-or','bar',SEGS.map(d=>d.n),[{data:SEGS.map(d=>d.ord),backgroundColor:SC,borderRadius:2}],{plugins:{tooltip:{callbacks:{label:c=>' '+c.raw.toFixed(1)+' orders'}}},scales:{x:{ticks:{color:TC,font:{size:7},maxRotation:30},grid:{color:GC}},y:{ticks:{color:TC,font:{size:9}},grid:{color:GC}}}});
+mk('sg-dy','bar',SEGS.map(d=>d.n),[{data:SEGS.map(d=>d.days),backgroundColor:SC,borderRadius:2}],{plugins:{tooltip:{callbacks:{label:c=>' '+c.raw+'d'}}},scales:{x:{ticks:{color:TC,font:{size:7},maxRotation:30},grid:{color:GC}},y:{ticks:{color:TC,font:{size:9},callback:v=>v+'d'},grid:{color:GC}}}});
+mk('sg-tm','bar',SEGS.map(d=>d.n),[{label:'90d',data:SEGS.map(d=>d.d90),backgroundColor:BL,borderRadius:2},{label:'180d',data:SEGS.map(d=>d.d180),backgroundColor:PU,borderRadius:2},{label:'365d',data:SEGS.map(d=>d.d365),backgroundColor:GR,borderRadius:2}],{plugins:{tooltip:{callbacks:{label:c=>c.dataset.label+': $'+Math.round(c.raw).toLocaleString()}}},scales:{x:{ticks:{color:TC,font:{size:8}},grid:{color:GC}},y:{ticks:{color:TC,font:{size:9},callback:v=>'$'+Math.round(v/1e6).toFixed(1)+'M'},grid:{color:GC}}}});
+
+// ── CLTV ──
+const t10s=TOP10.map(d=>d.n.length>22?d.n.substring(0,22)+'…':d.n);
+mk('cl-tp','bar',t10s,[{data:TOP10.map(d=>d.cltv),backgroundColor:BL,borderRadius:3}],{indexAxis:'y',plugins:{tooltip:{callbacks:{label:c=>' $'+Math.round(c.raw).toLocaleString()}}},scales:{x:{ticks:{color:TC,font:{size:9},callback:v=>'$'+Math.round(v/1e6).toFixed(1)+'M'},grid:{color:GC}},y:{ticks:{color:TC,font:{size:9}},grid:{color:GC}}}});
+mk('cl-at','bar',['Organic','Ad-Exposed'],[{data:[198046000,43142400],backgroundColor:[GR,BL],borderRadius:4}],{plugins:{tooltip:{callbacks:{label:c=>' $'+Math.round(c.raw/1e6).toFixed(1)+'M'}}},scales:{x:{ticks:{color:TC,font:{size:10}},grid:{color:GC}},y:{ticks:{color:TC,font:{size:9},callback:v=>'$'+Math.round(v/1e6).toFixed(0)+'M'},grid:{color:GC}}}});
+mk('cl-aa','bar',['Organic','Ad-Exposed'],[{data:[53.55,31.24],backgroundColor:[GR,BL],borderRadius:4}],{plugins:{tooltip:{callbacks:{label:c=>' $'+c.raw.toFixed(2)}}},scales:{x:{ticks:{color:TC,font:{size:10}},grid:{color:GC}},y:{ticks:{color:TC,font:{size:9},callback:v=>'$'+v},grid:{color:GC}}}});
+mk('cl-rr','bar',t10s,[{data:TOP10.map(d=>d.rr),backgroundColor:GR,borderRadius:2}],{plugins:{tooltip:{callbacks:{label:c=>' '+c.raw.toFixed(1)+'%'}}},scales:{x:{ticks:{color:TC,font:{size:7},maxRotation:45},grid:{color:GC}},y:{ticks:{color:TC,font:{size:9},callback:v=>v+'%'},grid:{color:GC}}}});
+mk('cl-cc','bar',t10s,[{data:TOP10.map(d=>d.c),backgroundColor:PU,borderRadius:2}],{plugins:{tooltip:{callbacks:{label:c=>' '+Math.round(c.raw).toLocaleString()+' customers'}}},scales:{x:{ticks:{color:TC,font:{size:7},maxRotation:45},grid:{color:GC}},y:{ticks:{color:TC,font:{size:9},callback:v=>Math.round(v/1000)+'K'},grid:{color:GC}}}});
+mk('cl-br','bar',['Americanflat','PLUS Haven'],[{data:[240754000,434000],backgroundColor:[BL,GR],borderRadius:4}],{plugins:{tooltip:{callbacks:{label:c=>' $'+Math.round(c.raw/1e6).toFixed(1)+'M'}}},scales:{x:{ticks:{color:TC,font:{size:9}},grid:{color:GC}},y:{ticks:{color:TC,font:{size:9},callback:v=>'$'+Math.round(v/1e6).toFixed(0)+'M'},grid:{color:GC}}}});
+document.getElementById('cltb').innerHTML=TOP10.map(d=>`<tr><td>${d.n}</td><td>$${d.cltv.toLocaleString()}</td><td>${d.c.toLocaleString()}</td><td>$${d.ac.toFixed(2)}</td><td>${d.rr.toFixed(1)}%</td><td>${d.ae.toFixed(2)}×</td></tr>`).join('');
+</script>
+</body>
+</html>
